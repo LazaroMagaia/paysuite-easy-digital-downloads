@@ -3,7 +3,7 @@
  * Plugin Name:       PaySuite for Easy Digital Downloads
  * Plugin URI:        https://paysuite.tech
  * Description:       Aceite pagamentos via PaySuite (M-Pesa, e-Mola, Mkesh, cartão) no Easy Digital Downloads.
- * Version:           0.0.1
+ * Version:           1.0.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Requires Plugins:  easy-digital-downloads
