@@ -1,85 +1,87 @@
 # PaySuite for Easy Digital Downloads
 
-Plugin de WordPress que permite aceitar pagamentos no [Easy Digital Downloads](https://easydigitaldownloads.com/) (EDD) através do [PaySuite](https://paysuite.tech) (M-Pesa, e-Mola, Mkesh, cartão e pagamento por referência).
+A WordPress plugin that lets you accept payments in [Easy Digital Downloads](https://easydigitaldownloads.com/) (EDD) through [PaySuite](https://paysuite.co.mz) (M-Pesa, e-Mola, Mkesh, card and payment by reference).
 
-O cliente é redirecionado para o checkout do PaySuite, paga, e o PaySuite avisa o site por webhook para a compra passar a **Complete**.
+The customer is redirected to the PaySuite checkout, pays, and PaySuite notifies your site through a webhook so the order is marked **Complete**.
 
-## Requisitos
+## Requirements
 
-- WordPress 6.0 ou superior
-- PHP 7.4 ou superior
-- Easy Digital Downloads instalado e ativo
-- Conta PaySuite com token de API e segredo de webhook
-- Permalinks do WordPress diferentes de "Plain" (por exemplo "Post name")
+- WordPress 6.0 or higher
+- PHP 7.4 or higher
+- Easy Digital Downloads installed and active
+- A PaySuite account with an API token and a webhook secret
+- WordPress permalinks set to anything other than "Plain" (for example "Post name")
 
-## Instalação
+## Installation
 
-1. Copie a pasta `paysuite-edd` para `wp-content/plugins/`.
-2. Ative **PaySuite for Easy Digital Downloads** em *Plugins*.
+1. Copy the `paysuite-edd` folder to `wp-content/plugins/`.
+2. Activate **PaySuite for Easy Digital Downloads** under *Plugins*.
 
-## Configuração
+## Configuration
 
-1. **Moeda.** O EDD não traz o Metical, por isso o plugin acrescenta-o. Vá a *Downloads → Settings → General → Currency Settings*, escolha **Metical moçambicano (MZN)** e grave. Aí também escolhe a posição do símbolo e os separadores de milhares e decimais.
-2. **Credenciais.** Abra *Downloads → Settings → Payments → PaySuite* e preencha:
-   - **Token da API**: token da sua conta PaySuite.
-   - **Segredo do webhook**: usado para validar a assinatura `X-Signature`.
-3. **Ativar o gateway.** Em *Downloads → Settings → Payments → General*, marque **PaySuite** em *Active Gateways* e grave.
+1. **Currency.** EDD does not include the Mozambican Metical, so the plugin adds it. Go to *Downloads → Settings → General → Currency Settings*, choose **Metical moçambicano (MZN)** and save. This is also where you choose the symbol position and the thousands and decimal separators.
+2. **Credentials.** Open *Downloads → Settings → Payments → PaySuite* and fill in:
+   - **API token**: the token of your PaySuite account.
+   - **Webhook secret**: used to validate the `X-Signature` header.
+3. **Enable the gateway.** Under *Downloads → Settings → Payments → General*, tick **PaySuite** in *Active Gateways* and save.
 
-O PaySuite só aparece no checkout quando a moeda da loja é **MZN**.
+PaySuite only appears at checkout when the store currency is **MZN**.
 
-## Como funciona
+## How it works
 
-1. O cliente escolhe o PaySuite no checkout e finaliza a compra.
-2. O plugin cria a compra no EDD com o estado **Pending**.
-3. O plugin procura o contacto do cliente no PaySuite pelo email. Se existir, usa o `contact_id`; se não existir, cria o contacto e usa o id novo. Se isto falhar, o pagamento segue sem contacto e o checkout do PaySuite pede os dados ao cliente.
-4. O plugin cria o pagamento (`POST /payments`) e redireciona o cliente para o `checkout_url`.
-5. Depois de pagar, o cliente volta ao site e é levado à página de confirmação da compra do EDD.
-6. O PaySuite chama o webhook e a compra passa a **Complete** (ou **Failed**).
+1. The customer chooses PaySuite at checkout and completes the purchase.
+2. The plugin creates the order in EDD with the status **Pending**.
+3. The plugin looks up the customer's PaySuite contact by email. If it exists, it uses the `contact_id`; if not, it creates the contact and uses the new id. If this fails, the payment continues without a contact and the PaySuite checkout asks the customer for their details.
+4. The plugin creates the payment (`POST /payments`) and redirects the customer to the `checkout_url`.
+5. After paying, the customer returns to your site and is taken to the EDD purchase confirmation page.
+6. PaySuite calls the webhook and the order becomes **Complete** (or **Failed**).
 
-### Referência do pagamento
+Access to the downloads is only granted after the webhook confirms the payment. Returning from the checkout never completes an order by itself.
 
-A referência enviada ao PaySuite tem o formato `EDD<id da compra>X<8 caracteres aleatórios>`, por exemplo `EDD12XaB3dE9fG`. É guardada na compra (`_paysuite_reference`).
+### Payment reference
 
-O PaySuite exige referências **únicas na conta inteira** e só aceita caracteres alfanuméricos. O sufixo aleatório evita colisões quando vários sites ou ambientes de teste partilham o mesmo token (o erro seria *"The Reference has already been taken"*).
+The reference sent to PaySuite has the format `EDD<order id>X<8 random characters>`, for example `EDD12XaB3dE9fG`. It is stored on the order (`_paysuite_reference`).
+
+PaySuite requires references to be **unique across the whole account** and accepts alphanumeric characters only. The random suffix avoids collisions when several sites or test environments share the same token (the error would be *"The Reference has already been taken"*).
 
 ### Webhook
 
-Endereço:
+Endpoint:
 
 ```
-https://O-SEU-SITE/wp-json/paysuite-edd/v1/webhook
+https://YOUR-SITE/wp-json/paysuite-edd/v1/webhook
 ```
 
-- Método `POST`, com o cabeçalho `X-Signature` (HMAC-SHA256 do corpo bruto com o segredo do webhook).
-- Eventos tratados: `payment.success` (compra concluída) e `payment.failed` (compra falhada).
-- A referência recebida tem de ser a guardada na compra, e se o webhook trouxer o valor, tem de coincidir com o total.
-- É idempotente: repetir o mesmo webhook não duplica nada, e uma compra já concluída nunca passa a falhada.
-- O endereço é enviado ao PaySuite em cada pagamento (`callback_url`), por isso não precisa de o configurar no painel.
+- `POST` method, with the `X-Signature` header (HMAC-SHA256 of the raw body using the webhook secret).
+- Handled events: `payment.success` (order completed) and `payment.failed` (order failed).
+- The received reference must match the one stored on the order, and if the webhook includes the amount, it must match the order total.
+- It is idempotent: repeating the same webhook does not duplicate anything, and a completed order never goes back to failed.
+- The endpoint is sent to PaySuite with every payment (`callback_url`), so you do not need to set it in the PaySuite dashboard.
 
-### Regresso do checkout
+### Return from the checkout
 
-O PaySuite recebe um `return_url` curto e sem parâmetros (`/wp-json/paysuite-edd/v1/return/<token>`), que depois redireciona para a página de confirmação do EDD. O token é assinado, por isso não permite abrir a confirmação de outra compra.
+PaySuite receives a short `return_url` with no query string (`/wp-json/paysuite-edd/v1/return/<token>`), which then redirects to the EDD confirmation page. The token is signed, so it cannot be used to open the confirmation page of another order.
 
-> A API do PaySuite devolve erro 500 com URLs de retorno longos (com `?` e vários `&`). Por isso o plugin não envia o URL de confirmação do EDD diretamente.
+> The PaySuite API returns a 500 error for long return URLs (with `?` and several `&`). For this reason the plugin does not send the EDD confirmation URL directly.
 
-## Estrutura
+## Structure
 
 ```
 paysuite-edd/
-├── paysuite-edd.php                      Ficheiro principal
+├── paysuite-edd.php                      Main file
 └── includes/
-    ├── class-paysuite-edd-currency.php   Moeda MZN
-    ├── class-paysuite-edd-settings.php   Definições (token e segredo do webhook)
-    ├── class-paysuite-edd-client.php     Cliente da API (pagamentos e contactos)
-    ├── class-paysuite-edd-gateway.php    Gateway do EDD (processamento do pagamento)
-    └── class-paysuite-edd-webhook.php    Webhook e rota de regresso
+    ├── class-paysuite-edd-currency.php   MZN currency
+    ├── class-paysuite-edd-settings.php   Settings (token and webhook secret)
+    ├── class-paysuite-edd-client.php     API client (payments and contacts)
+    ├── class-paysuite-edd-gateway.php    EDD gateway (payment processing)
+    └── class-paysuite-edd-webhook.php    Webhook and return route
 ```
 
-## Desenvolvimento local
+## Local development
 
-Ambiente Docker com WordPress, MariaDB, WP-CLI e Mailpit:
+Docker environment with WordPress, MariaDB, WP-CLI and Mailpit:
 
-| Serviço | Endereço |
+| Service | Address |
 | --- | --- |
 | Site | http://localhost:8063 |
 | Admin | http://localhost:8063/wp-admin (`admin` / `admin`) |
@@ -90,22 +92,22 @@ docker compose up -d
 docker compose --profile tools run --rm wpcli wp plugin list
 ```
 
-O PaySuite não consegue chamar `localhost`. Para testar o webhook localmente:
+PaySuite cannot call `localhost`. To test the webhook locally:
 
-1. Exponha o site com um túnel (por exemplo `ngrok http 8063`).
-2. Defina o URL público em `WORDPRESS_CONFIG_EXTRA` no `docker-compose.yml`:
+1. Expose the site with a tunnel (for example `ngrok http 8063`).
+2. Set the public URL in `WORDPRESS_CONFIG_EXTRA` in `docker-compose.yml`:
 
 ```php
 define('PAYSUITE_EDD_PUBLIC_URL', 'https://xxxx.ngrok-free.app');
 ```
 
-Só o `callback_url` usa este valor. **Não o defina em produção.**
+Only the `callback_url` uses this value. **Do not set it in production.**
 
-Para simular um webhook, use a referência que aparece na nota da compra (*Downloads → Payment History*):
+To simulate a webhook, use the reference shown in the order note (*Downloads → Payment History*):
 
 ```bash
-BODY='{"event":"payment.success","data":{"id":"teste123","reference":"EDD12XaB3dE9fG"}}'
-SIG=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "SEGREDO" | awk '{print $2}')
+BODY='{"event":"payment.success","data":{"id":"test123","reference":"EDD12XaB3dE9fG"}}'
+SIG=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "SECRET" | awk '{print $2}')
 
 curl -i -X POST "http://localhost:8063/?rest_route=/paysuite-edd/v1/webhook" \
   -H "Content-Type: application/json" \
@@ -113,30 +115,40 @@ curl -i -X POST "http://localhost:8063/?rest_route=/paysuite-edd/v1/webhook" \
   -d "$BODY"
 ```
 
-Respostas: `200` (processado), `401` (assinatura inválida).
+Responses: `200` (processed), `401` (invalid signature).
 
-## Resolução de problemas
+## Troubleshooting
 
-| Sintoma | Causa provável |
+| Symptom | Likely cause |
 | --- | --- |
-| O PaySuite não aparece em *Active Gateways* | O plugin está inativo ou o ficheiro principal não carrega todos os ficheiros de `includes/` |
-| O PaySuite não aparece no checkout | A moeda da loja não é MZN, ou o gateway não está marcado como ativo |
-| "The Reference has already been taken" | Usa uma versão antiga do plugin, com referência sem sufixo aleatório |
-| "O PaySuite recusou o pedido de pagamento" | Veja o motivo no `debug.log` (linha `PaySuite pagamento falhou`) |
-| Erro 500 do PaySuite ao criar o pagamento | URL de retorno com `?rest_route=`: ponha os permalinks em "Post name" |
-| Webhook devolve `401` | Segredo do webhook diferente do configurado no PaySuite |
-| 404 ao voltar do checkout | Vá a *Settings → Permalinks* e grave para renovar as rotas |
-| Compra fica em Pending | O PaySuite não conseguiu chamar o webhook (URL público, HTTPS e segredo) |
+| PaySuite does not appear in *Active Gateways* | The plugin is inactive, or the main file does not load every file in `includes/` |
+| PaySuite does not appear at checkout | The store currency is not MZN, or the gateway is not marked as active |
+| "The Reference has already been taken" | An old version of the plugin is running, with a reference that has no random suffix |
+| "PaySuite refused the payment request" | Check the reason in `debug.log` (the `PaySuite pagamento falhou` line) |
+| PaySuite returns a 500 error when creating the payment | Return URL with `?rest_route=`: set the permalinks to "Post name" |
+| Webhook returns `401` | The webhook secret differs from the one configured in PaySuite |
+| 404 when returning from the checkout | Go to *Settings → Permalinks* and save to refresh the routes |
+| Order stays Pending | PaySuite could not call the webhook (check the public URL, HTTPS and the secret) |
 
-Para depurar, ative `WP_DEBUG` e `WP_DEBUG_LOG` no `wp-config.php` e procure `PaySuite` em `wp-content/debug.log`. Com `WP_DEBUG` ligado, o checkout mostra o motivo técnico do erro ao cliente. Depois de depurar, ponha `WP_DEBUG` a `false` e apague o `debug.log`.
+To debug, enable `WP_DEBUG` and `WP_DEBUG_LOG` in `wp-config.php` and search for `PaySuite` in `wp-content/debug.log`. With `WP_DEBUG` on, the checkout shows the technical reason for the error to the customer. After debugging, set `WP_DEBUG` back to `false` and delete `debug.log`.
 
-## Limitações
+## Limitations
 
-- Só aceita compras em **MZN**.
-- Reembolsos ainda não são suportados (faça-os no painel do PaySuite e atualize a compra manualmente).
-- O checkout do EDD não tem campo de telefone, por isso o contacto é criado só com nome e email.
-- O carrinho é esvaziado quando o cliente é enviado ao PaySuite. Se desistir lá, tem de voltar a adicionar o produto.
+- Only accepts purchases in **MZN**.
+- Refunds are not supported yet (make them in the PaySuite dashboard and update the order manually).
+- The EDD checkout has no phone field, so the contact is created with name and email only.
+- The cart is emptied when the customer is sent to PaySuite. If they give up there, they have to add the product again.
 
-## Licença
 
-GPL-2.0-or-later.# paysuite-easy-digital-downloads
+## Support and documentation
+
+- Plugin documentation and source code: [GitHub repository](https://github.com/LazaroMagaia/paysuite-easy-digital-downloads)
+- PaySuite website: [paysuite.co.mz](https://paysuite.co.mz)
+- PaySuite API documentation: [paysuite.tech/docs](https://paysuite.tech/docs)
+- Questions about the plugin or payments: [suporte@paysuite.co.mz](mailto:suporte@paysuite.co.mz)
+
+## License
+
+This plugin is free software, licensed under the [GNU General Public License v2.0 or later](https://www.gnu.org/licenses/gpl-2.0.html). See the [LICENSE](LICENSE) file for the full text.
+
+Copyright 2026 PaySuite.
