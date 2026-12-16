@@ -49,6 +49,13 @@ class PaySuite_EDD_Gateway {
 
 		$back = '?payment-mode=' . $purchase_data['post_data']['edd-gateway'];
 
+		// Validação no servidor: esconder o gateway no checkout não chega.
+		if ( 'MZN' !== edd_get_currency() ) {
+			edd_set_error( 'paysuite_currency', __( 'O PaySuite só aceita pagamentos em MZN.', 'paysuite-edd' ) );
+			edd_send_back_to_checkout( $back );
+			return;
+		}
+
 		try {
 			self::start_payment( $purchase_data, $back );
 		} catch ( \Throwable $e ) {

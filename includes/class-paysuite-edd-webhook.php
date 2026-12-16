@@ -126,9 +126,22 @@ class PaySuite_EDD_Webhook {
 
 		// 4. Aplicar o evento (idempotente: repetir o webhook não faz mal).
 		if ( 'payment.success' === $event ) {
-			// Se o webhook trouxer o valor, tem de bater com o da compra.
-			if ( isset( $data['amount'] ) && abs( (float) $data['amount'] - (float) $payment->total ) > 0.01 ) {
-				$payment->add_note( 'PaySuite: valor recebido (' . $data['amount'] . ') diferente do da compra (' . $payment->total . '). Ignorado.' );
+			// Uma compra reembolsada nunca volta a concluída.
+			if ( 'refunded' === $payment->status ) {
+				return new WP_REST_Response( array( 'message' => 'Compra reembolsada.' ), 200 );
+			}
+
+			// A compra tem de estar em MZN. O webhook do PaySuite não envia a moeda; se vier, é validada.
+			if ( 'MZN' !== $payment->currency || ( isset( $data['currency'] ) && 'MZN' !== strtoupper( (string) $data['currency'] ) ) ) {
+				$payment->add_note( 'PaySuite: moeda diferente de MZN. Compra não concluída; verifique.' );
+
+				return new WP_REST_Response( array( 'message' => 'Moeda diferente.' ), 200 );
+			}
+
+			// O valor é obrigatório e tem de ser igual ao da compra (comparação em centavos).
+			if ( ! isset( $data['amount'] ) || ! is_numeric( $data['amount'] )
+				|| (int) round( (float) $data['amount'] * 100 ) !== (int) round( (float) $payment->total * 100 ) ) {
+				$payment->add_note( 'PaySuite: valor em falta ou diferente do da compra. Compra não concluída; verifique.' );
 
 				return new WP_REST_Response( array( 'message' => 'Valor diferente.' ), 200 );
 			}
