@@ -177,6 +177,7 @@ class EDD_Payment
     public $gateway = 'paysuite';
     public $status = 'pending';
     public $total = 50.0;
+    public $currency = 'MZN';
     public $transaction_id = '';
     public $notes = array();
     public $saves = 0;

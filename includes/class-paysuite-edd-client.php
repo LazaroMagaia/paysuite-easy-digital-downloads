@@ -115,7 +115,9 @@ class PaySuite_EDD_Client {
 		$json     = json_decode( $raw_body, true );
 
 		if ( $code < 200 || $code >= 300 ) {
-			error_log( 'PaySuite API ' . $method . ' ' . $path . ' -> HTTP ' . $code . ' | pedido: ' . wp_json_encode( $body ) . ' | resposta: ' . substr( $raw_body, 0, 500 ) );
+			// Sem o corpo do pedido nem da resposta: contêm dados pessoais do cliente.
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Registo de falhas de pagamento.
+			error_log( 'PaySuite API ' . $method . ' ' . strtok( $path, '?' ) . ' -> HTTP ' . $code );
 		}
 
 		if ( ! is_array( $json ) ) {

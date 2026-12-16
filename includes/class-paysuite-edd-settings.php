@@ -23,13 +23,13 @@ class PaySuite_EDD_Settings {
 				'name' => '<strong>' . esc_html__( 'Definições do PaySuite', 'paysuite-edd' ) . '</strong>',
 				'type' => 'header',
 			),
-			'paysuite_token' => array(
+			'paysuite_token'           => array(
 				'id'   => 'paysuite_token',
 				'name' => esc_html__( 'Token da API', 'paysuite-edd' ),
 				'desc' => esc_html__( 'Token de acesso obtido no painel do PaySuite.', 'paysuite-edd' ),
 				'type' => 'password',
 			),
-			'paysuite_webhook_secret' => array(
+			'paysuite_webhook_secret'  => array(
 				'id'   => 'paysuite_webhook_secret',
 				'name' => esc_html__( 'Segredo do webhook', 'paysuite-edd' ),
 				'desc' => esc_html__( 'Usado para validar a assinatura X-Signature dos webhooks.', 'paysuite-edd' ),

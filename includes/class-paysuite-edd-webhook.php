@@ -38,17 +38,25 @@ class PaySuite_EDD_Webhook {
 	}
 
 	public static function register_routes(): void {
-		register_rest_route( self::ROUTE_NAMESPACE, '/webhook', array(
-			'methods'             => 'POST',
-			'callback'            => array( __CLASS__, 'handle' ),
-			'permission_callback' => '__return_true', // a autenticação é a assinatura HMAC
-		) );
+		register_rest_route(
+			self::ROUTE_NAMESPACE,
+			'/webhook',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'handle' ),
+				'permission_callback' => '__return_true', // a autenticação é a assinatura HMAC
+			)
+		);
 
-		register_rest_route( self::ROUTE_NAMESPACE, '/return/(?P<token>[0-9]+-[a-f0-9]{20})', array(
-			'methods'             => 'GET',
-			'callback'            => array( __CLASS__, 'handle_return' ),
-			'permission_callback' => '__return_true', // a autenticação é o token assinado
-		) );
+		register_rest_route(
+			self::ROUTE_NAMESPACE,
+			'/return/(?P<token>[0-9]+-[a-f0-9]{20})',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'handle_return' ),
+				'permission_callback' => '__return_true', // a autenticação é o token assinado
+			)
+		);
 	}
 
 	/**

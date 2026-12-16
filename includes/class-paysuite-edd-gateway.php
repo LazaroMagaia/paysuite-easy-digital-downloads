@@ -59,6 +59,7 @@ class PaySuite_EDD_Gateway {
 		try {
 			self::start_payment( $purchase_data, $back );
 		} catch ( \Throwable $e ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Registo de falhas de pagamento.
 			error_log( 'PaySuite erro: ' . $e->getMessage() . ' em ' . $e->getFile() . ':' . $e->getLine() );
 
 			edd_set_error( 'paysuite_error', __( 'Não foi possível iniciar o pagamento no PaySuite. Tente novamente.', 'paysuite-edd' ) );
@@ -68,18 +69,20 @@ class PaySuite_EDD_Gateway {
 
 	private static function start_payment( array $purchase_data, string $back ): void {
 		// 1. Registar a compra como pendente.
-		$payment_id = edd_insert_payment( array(
-			'price'        => $purchase_data['price'],
-			'date'         => $purchase_data['date'],
-			'user_email'   => $purchase_data['user_email'],
-			'purchase_key' => $purchase_data['purchase_key'],
-			'currency'     => edd_get_currency(),
-			'downloads'    => $purchase_data['downloads'],
-			'user_info'    => $purchase_data['user_info'],
-			'cart_details' => $purchase_data['cart_details'],
-			'gateway'      => self::ID,
-			'status'       => 'pending',
-		) );
+		$payment_id = edd_insert_payment(
+			array(
+				'price'        => $purchase_data['price'],
+				'date'         => $purchase_data['date'],
+				'user_email'   => $purchase_data['user_email'],
+				'purchase_key' => $purchase_data['purchase_key'],
+				'currency'     => edd_get_currency(),
+				'downloads'    => $purchase_data['downloads'],
+				'user_info'    => $purchase_data['user_info'],
+				'cart_details' => $purchase_data['cart_details'],
+				'gateway'      => self::ID,
+				'status'       => 'pending',
+			)
+		);
 
 		if ( ! $payment_id ) {
 			edd_record_gateway_error(
@@ -120,6 +123,7 @@ class PaySuite_EDD_Gateway {
 
 		if ( is_wp_error( $contact_id ) ) {
 			// Sem contacto o checkout continua a funcionar: pede os dados ao cliente.
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Registo de falhas de pagamento.
 			error_log( 'PaySuite contacto: ' . $contact_id->get_error_message() );
 		} elseif ( '' !== $contact_id ) {
 			$request['contact_id'] = $contact_id;
@@ -130,6 +134,7 @@ class PaySuite_EDD_Gateway {
 		if ( is_wp_error( $payment ) || empty( $payment['checkout_url'] ) ) {
 			$message = is_wp_error( $payment ) ? $payment->get_error_message() : 'O PaySuite não devolveu o link de checkout.';
 
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Registo de falhas de pagamento.
 			error_log( 'PaySuite pagamento falhou: ' . $message . ' | referencia=' . $reference . ' | return_url=' . $request['return_url'] . ' | callback_url=' . $request['callback_url'] );
 
 			edd_record_gateway_error( __( 'Erro PaySuite', 'paysuite-edd' ), $message, $payment_id );

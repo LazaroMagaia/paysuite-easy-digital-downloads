@@ -32,7 +32,7 @@ class WebhookTest extends TestCase {
     }
 
     private function event( string $event, array $extra = array(), string $ref = self::REF ): array {
-        return array( 'event' => $event, 'data' => array_merge( array( 'id' => 'pay_1', 'reference' => $ref ), $extra ) );
+        return array( 'event' => $event, 'data' => array_merge( array( 'id' => 'pay_1', 'amount' => 50, 'reference' => $ref ), $extra ) );
     }
 
     public function test_sem_segredo_configurado_devolve_500(): void {
@@ -144,5 +144,30 @@ class WebhookTest extends TestCase {
             'https://example.test/wp-json/paysuite-edd/v1/webhook',
             PaySuite_EDD_Webhook::callback_url()
         );
+    }
+
+    public function test_sem_valor_nao_conclui(): void {
+        $p = $this->payment();
+        $this->send( $this->event( 'payment.success', array( 'amount' => null ) ) );
+        $this->assertSame( 'pending', $p->status );
+    }
+
+    public function test_compra_noutra_moeda_nao_conclui(): void {
+        $p           = $this->payment();
+        $p->currency = 'USD';
+        $this->send( $this->event( 'payment.success' ) );
+        $this->assertSame( 'pending', $p->status );
+    }
+
+    public function test_webhook_noutra_moeda_nao_conclui(): void {
+        $p = $this->payment();
+        $this->send( $this->event( 'payment.success', array( 'currency' => 'USD' ) ) );
+        $this->assertSame( 'pending', $p->status );
+    }
+
+    public function test_compra_reembolsada_nao_volta_a_concluida(): void {
+        $p = $this->payment( 'refunded' );
+        $this->send( $this->event( 'payment.success' ) );
+        $this->assertSame( 'refunded', $p->status );
     }
 }
